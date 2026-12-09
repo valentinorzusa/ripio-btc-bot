@@ -1,0 +1,50 @@
+# Dependencies & build
+node_modules/
+dist/
+coverage/
+.vite/
+
+# Environment & secrets (NEVER commit)
+.env
+.env.*
+*.env
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.secret
+secrets.*
+*credentials*
+*.token
+
+# Runtime database, state & backups (contains balances/orders/history)
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.bak
+
+# Runtime logs & daemon control files
+logs/
+*.log
+bot.pid.json
+.stop
+
+# Personal session handoff / local notes
+docs/PROJECT_CONTEXT.md
+*.local.md
+*.private.md
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.tmp

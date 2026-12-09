@@ -1,0 +1,10 @@
+services:
+  bot_btc:
+    build: .
+    container_name: bot_btc
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+    mem_limit: 512m

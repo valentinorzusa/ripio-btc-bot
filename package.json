@@ -1,0 +1,40 @@
+{
+  "name": "bot_btc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts run",
+    "build": "tsc",
+    "start": "node dist/index.js run",
+    "doctor": "tsx src/index.ts doctor",
+    "status": "tsx src/index.ts status",
+    "backtest": "tsx src/index.ts backtest",
+    "cancel-bot-orders": "tsx src/index.ts cancel-bot-orders",
+    "typecheck": "tsc --noEmit",
+    "check": "biome check . && tsc --noEmit",
+    "test": "vitest run",
+    "daemon:start": "powershell -NoProfile -Command \"Start-ScheduledTask -TaskName BotBTC\"",
+    "daemon:stop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stop-daemon.ps1",
+    "daemon:restart": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stop-daemon.ps1 && powershell -NoProfile -Command \"Start-ScheduledTask -TaskName BotBTC\"",
+    "daemon:status": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/status-daemon.ps1",
+    "daemon:logs": "powershell -NoProfile -Command \"Get-Content logs/bot.log -Tail 40 -Wait\""
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "pino": "^10.4.0",
+    "ws": "^8.23.1",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "^24.0.0",
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.0"
+  }
+}
