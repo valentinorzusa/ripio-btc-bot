@@ -17,10 +17,16 @@ if (Test-Path $pidFile) {
   try {
     $info = Get-Content $pidFile -Raw | ConvertFrom-Json
     if ($info.nodePid) {
-      Stop-Process -Id ([int]$info.nodePid) -Force -ErrorAction SilentlyContinue
+      $nProc = Get-CimInstance Win32_Process -Filter ("ProcessId = {0}" -f [int]$info.nodePid) -ErrorAction SilentlyContinue
+      if ($nProc -and $nProc.CommandLine -like "*dist/index.js*") {
+        Stop-Process -Id ([int]$info.nodePid) -Force -ErrorAction SilentlyContinue
+      }
     }
     if ($info.wrapperPid) {
-      Stop-Process -Id ([int]$info.wrapperPid) -Force -ErrorAction SilentlyContinue
+      $wProc = Get-CimInstance Win32_Process -Filter ("ProcessId = {0}" -f [int]$info.wrapperPid) -ErrorAction SilentlyContinue
+      if ($wProc -and $wProc.CommandLine -like "*run-daemon.ps1*") {
+        Stop-Process -Id ([int]$info.wrapperPid) -Force -ErrorAction SilentlyContinue
+      }
     }
   } catch {}
   Remove-Item $pidFile -Force -ErrorAction SilentlyContinue

@@ -17,8 +17,10 @@ if ($task) {
 Write-Host "`n=== Proceso Daemon ==="
 if (Test-Path $pidFile) {
   $info = Get-Content $pidFile -Raw | ConvertFrom-Json
-  $wAlive = if ($info.wrapperPid) { [bool](Get-Process -Id ([int]$info.wrapperPid) -ErrorAction SilentlyContinue) } else { $false }
-  $nAlive = if ($info.nodePid) { [bool](Get-Process -Id ([int]$info.nodePid) -ErrorAction SilentlyContinue) } else { $false }
+  $wProc = if ($info.wrapperPid) { Get-CimInstance Win32_Process -Filter ("ProcessId = {0}" -f [int]$info.wrapperPid) -ErrorAction SilentlyContinue } else { $null }
+  $nProc = if ($info.nodePid) { Get-CimInstance Win32_Process -Filter ("ProcessId = {0}" -f [int]$info.nodePid) -ErrorAction SilentlyContinue } else { $null }
+  $wAlive = [bool]($wProc -and $wProc.CommandLine -like "*run-daemon.ps1*")
+  $nAlive = [bool]($nProc -and $nProc.CommandLine -like "*dist/index.js*")
   Write-Host ("wrapperPid={0} (alive={1}) | nodePid={2} (alive={3}) | startedAt={4}" -f $info.wrapperPid, $wAlive, $info.nodePid, $nAlive, $info.startedAt)
 } else {
   Write-Host "Daemon no esta corriendo (sin bot.pid.json)."

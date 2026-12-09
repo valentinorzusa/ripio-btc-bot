@@ -16,9 +16,9 @@ $pidFile = Join-Path $logsDir "bot.pid.json"
 if (Test-Path $pidFile) {
   try {
     $existing = Get-Content $pidFile -Raw | ConvertFrom-Json
-    if ($existing.wrapperPid) {
-      $alive = Get-Process -Id ([int]$existing.wrapperPid) -ErrorAction SilentlyContinue
-      if ($alive) {
+    if ($existing.wrapperPid -and ([int]$existing.wrapperPid -ne $PID)) {
+      $proc = Get-CimInstance Win32_Process -Filter ("ProcessId = {0}" -f [int]$existing.wrapperPid) -ErrorAction SilentlyContinue
+      if ($proc -and $proc.CommandLine -like "*run-daemon.ps1*") {
         exit 0
       }
     }
