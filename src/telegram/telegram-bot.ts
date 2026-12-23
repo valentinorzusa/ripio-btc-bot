@@ -11,6 +11,8 @@ export interface TelegramHandlers {
   onConfirmLive: (code: string) => Promise<string>;
   onSwitchPaper: () => Promise<string>;
   onSetTp: (priceArg: string) => Promise<string>;
+  onSetConservative: () => Promise<string>;
+  onSetAggressive: () => Promise<string>;
 }
 
 export class TelegramBot {
@@ -57,6 +59,8 @@ export class TelegramBot {
             { command: "live", description: "Solicitar cambio a modo LIVE (con confirmacion)" },
             { command: "paper", description: "Volver a modo PAPER (simulacion)" },
             { command: "set_tp", description: "Cambiar precio Take-Profit de tu BTC (ej: /set_tp 50000)" },
+            { command: "conservador", description: "Perfil conservador (en BEAR solo -10% y -15%)" },
+            { command: "agresivo", description: "Perfil agresivo (habilita -3% y -6% tambien en BEAR)" },
             { command: "help", description: "Mostrar comandos disponibles" },
           ],
         }),
@@ -171,9 +175,15 @@ export class TelegramBot {
         case "/set_tp":
           await this.sendMessage(await this.handlers.onSetTp(arg));
           break;
+        case "/conservador":
+          await this.sendMessage(await this.handlers.onSetConservative());
+          break;
+        case "/agresivo":
+          await this.sendMessage(await this.handlers.onSetAggressive());
+          break;
         case "/help":
           await this.sendMessage(
-            "Comandos disponibles:\n/status - Estado del bot\n/balance - Saldos\n/orders - Ordenes abiertas del bot\n/pause - Pausar compras nuevas\n/resume - Reanudar bot\n/cancel_bot_orders - Cancelar ordenes del bot\n/set_tp <PRECIO> - Ajustar Take-Profit de tu BTC\n/live - Solicitar paso a modo LIVE (dinero real)\n/paper - Volver a modo PAPER (simulacion)",
+            "Comandos disponibles:\n/status - Estado del bot\n/balance - Saldos\n/orders - Ordenes abiertas del bot\n/pause - Pausar compras nuevas\n/resume - Reanudar bot\n/cancel_bot_orders - Cancelar ordenes del bot\n/set_tp <PRECIO> - Ajustar Take-Profit de tu BTC\n/conservador - Perfil conservador (en BEAR solo -10% y -15%)\n/agresivo - Perfil agresivo (habilita -3% y -6% en BEAR)\n/live - Solicitar paso a modo LIVE (dinero real)\n/paper - Volver a modo PAPER (simulacion)",
           );
           break;
         default:

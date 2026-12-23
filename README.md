@@ -46,6 +46,8 @@ Comandos disponibles:
 - `/pause` / `/resume` — pausar o reanudar nuevas compras
 - `/cancel_bot_orders` — cancelar órdenes abiertas del bot
 - `/set_tp <PRECIO>` — ajustar Take-Profit del lote manual
+- `/conservador` — perfil conservador (en régimen `BEAR` solo opera `-10%` y `-15%`)
+- `/agresivo` — perfil agresivo (habilita `-3%` y `-6%` también en `BEAR`)
 - `/live` y `/confirm_live <CODIGO>` — activar modo real con confirmación en dos pasos
 - `/paper` — volver a modo simulación
 - `/help` — listar comandos

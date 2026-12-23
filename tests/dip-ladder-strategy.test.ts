@@ -190,4 +190,147 @@ describe("DipLadderStrategy", () => {
     expect(sellRes.updatedRung?.status).toBe("IDLE");
     expect(sellRes.realizedPnlUsdc).toBeGreaterThan(1.3);
   });
+
+  it("toggles bearMinDropPct between aggressive (3) and conservative (10) in BEAR", () => {
+    const toggleStrategy = new DipLadderStrategy({
+      rungs,
+      maxCapitalUsdc: 200,
+      repriceThresholdPct: 0.5,
+      repriceCooldownMinutes: 5,
+      minEntryBelowBidPct: 0.5,
+      bearMinDropPct: 10,
+      makerFeePct: 0.25,
+    });
+
+    toggleStrategy.setBearMinDropPct(3);
+    const aggActions = toggleStrategy.evaluateMarket({
+      nowMs: market.timestampMs,
+      market,
+      rollingHigh: 47000,
+      regime: "BEAR",
+      regimeFilterEnabled: true,
+      pairRules,
+      openOrders: [],
+      rungStates: [],
+      availableUsdc: 200,
+    });
+    expect(aggActions.filter((a) => a.type === "place_limit_buy").map((a) => a.rungIndex)).toEqual([
+      0, 1, 2, 3,
+    ]);
+
+    toggleStrategy.setBearMinDropPct(10);
+    const shallowBuy: OrderRecord = {
+      externalId: "botbtc-shallow1",
+      exchangeId: "ex-1",
+      mode: "live",
+      pair: "BTC_USDC",
+      side: "buy",
+      type: "limit",
+      price: 44180,
+      amount: 0.0009,
+      executedAmount: 0,
+      remainingAmount: 0.0009,
+      status: "open",
+      gridLevelIndex: 1,
+      postOnly: true,
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z",
+    };
+    const consActions = toggleStrategy.evaluateMarket({
+      nowMs: market.timestampMs,
+      market,
+      rollingHigh: 47000,
+      regime: "BEAR",
+      regimeFilterEnabled: true,
+      pairRules,
+      openOrders: [shallowBuy],
+      rungStates: [
+        {
+          rungIndex: 1,
+          status: "BUY_OPEN",
+          buyExternalId: "botbtc-shallow1",
+          tpExternalId: null,
+          entryPrice: null,
+          entryAmountBtc: null,
+          entryQuoteCost: null,
+          lastRepriceAtMs: 0,
+          updatedAt: "2026-01-01T00:00:00Z",
+        },
+        {
+          rungIndex: 2,
+          status: "TP_OPEN",
+          buyExternalId: null,
+          tpExternalId: "botbtc-tp2",
+          entryPrice: 42300,
+          entryAmountBtc: 0.001,
+          entryQuoteCost: 42.3,
+          lastRepriceAtMs: 0,
+          updatedAt: "2026-01-01T00:00:00Z",
+        },
+      ],
+      availableUsdc: 150,
+    });
+    expect(consActions.filter((a) => a.type === "cancel_order").map((a) => a.externalId)).toEqual([
+      "botbtc-shallow1",
+    ]);
+  });
+
+  it("cancels open buy order to resize when remainingAmount differs >= 5% from new budget", () => {
+    const resizedStrategy = new DipLadderStrategy({
+      rungs,
+      maxCapitalUsdc: 200,
+      repriceThresholdPct: 0.5,
+      repriceCooldownMinutes: 5,
+      minEntryBelowBidPct: 0.5,
+      bearMinDropPct: 10,
+      makerFeePct: 0.25,
+    });
+
+    const targetPrice = 42300; // 47000 * 0.90
+    const oldBuy: OrderRecord = {
+      externalId: "botbtc-old2",
+      exchangeId: "ex-2",
+      mode: "live",
+      pair: "BTC_USDC",
+      side: "buy",
+      type: "limit",
+      price: targetPrice,
+      amount: 0.00070921, // ~30 USDC (old 100 USDC budget)
+      executedAmount: 0,
+      remainingAmount: 0.00070921,
+      status: "open",
+      gridLevelIndex: 2,
+      postOnly: true,
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z",
+    };
+
+    const actions = resizedStrategy.evaluateMarket({
+      nowMs: market.timestampMs,
+      market,
+      rollingHigh: 47000,
+      regime: "BEAR",
+      regimeFilterEnabled: true,
+      pairRules,
+      openOrders: [oldBuy],
+      rungStates: [
+        {
+          rungIndex: 2,
+          status: "BUY_OPEN",
+          buyExternalId: "botbtc-old2",
+          tpExternalId: null,
+          entryPrice: null,
+          entryAmountBtc: null,
+          entryQuoteCost: null,
+          lastRepriceAtMs: 0,
+          updatedAt: "2026-01-01T00:00:00Z",
+        },
+      ],
+      availableUsdc: 200,
+    });
+
+    expect(actions.some((a) => a.type === "cancel_order" && a.externalId === "botbtc-old2")).toBe(
+      true,
+    );
+  });
 });

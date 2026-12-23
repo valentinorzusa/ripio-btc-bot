@@ -31,6 +31,14 @@ export class DipLadderStrategy implements Strategy {
     return this.opts.rungs;
   }
 
+  getBearMinDropPct(): number {
+    return this.opts.bearMinDropPct;
+  }
+
+  setBearMinDropPct(pct: number): void {
+    this.opts.bearMinDropPct = pct;
+  }
+
   isRungAllowedInRegime(
     rung: DipRungConfig,
     regime: MacroRegime,
@@ -129,19 +137,29 @@ export class DipLadderStrategy implements Strategy {
       }
 
       if (existingBuy) {
-        const diffPct = Math.abs(targetPrice - existingBuy.price) / existingBuy.price * 100;
+        const priceDiffPct = (Math.abs(targetPrice - existingBuy.price) / existingBuy.price) * 100;
+        const amountDiffPct =
+          existingBuy.remainingAmount > 0
+            ? (Math.abs(targetAmount - existingBuy.remainingAmount) /
+                existingBuy.remainingAmount) *
+              100
+            : 100;
         const cooldownElapsed = nowMs - state.lastRepriceAtMs >= cooldownMs;
         if (
-          diffPct >= this.opts.repriceThresholdPct &&
+          (priceDiffPct >= this.opts.repriceThresholdPct || amountDiffPct >= 5) &&
           cooldownElapsed &&
           targetPrice <= maxSafeBuyPrice &&
           targetPrice < market.ask
         ) {
+          const reason =
+            amountDiffPct >= 5
+              ? `Resize rung #${rung.index}: ${existingBuy.remainingAmount} -> ${targetAmount} BTC (budget update)`
+              : `Reprice rung #${rung.index}: ${existingBuy.price} -> ${targetPrice} (${priceDiffPct.toFixed(2)}%)`;
           actions.push({
             type: "cancel_order",
             externalId: existingBuy.externalId,
             rungIndex: rung.index,
-            reason: `Reprice rung #${rung.index}: ${existingBuy.price} -> ${targetPrice} (${diffPct.toFixed(2)}%)`,
+            reason,
           });
         }
         continue;

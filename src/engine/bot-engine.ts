@@ -165,6 +165,8 @@ export class BotEngine {
           onConfirmLive: (code: string) => this.confirmLiveMode(code),
           onSwitchPaper: () => this.switchToPaperMode(),
           onSetTp: (priceArg: string) => this.setManualTpPrice(priceArg),
+          onSetConservative: () => this.setRiskProfile("conservative"),
+          onSetAggressive: () => this.setRiskProfile("aggressive"),
         },
       });
     }
@@ -409,10 +411,13 @@ export class BotEngine {
       this.latestMarket.last,
     );
 
+    const dayStartBudgetKey = `day_start_budget_${this.config.mode}_${todayKey}`;
     let dayStartEquity = this.db.getState<number>(dayStartKey);
-    if (dayStartEquity === null) {
+    const storedBudget = this.db.getState<number>(dayStartBudgetKey);
+    if (dayStartEquity === null || storedBudget !== this.config.maxCapitalUsdc) {
       dayStartEquity = currentEquity;
       this.db.setState(dayStartKey, dayStartEquity);
+      this.db.setState(dayStartBudgetKey, this.config.maxCapitalUsdc);
     }
 
     const kill = this.risk.evaluateDailyKillSwitch({
@@ -870,13 +875,42 @@ export class BotEngine {
     return `Take-Profit de tu BTC actualizado a $${newPrice.toFixed(2)} (${manualOrder.remainingAmount} BTC -> ~$${estUsdc.toFixed(2)} USDC, ganancia est. +$${estProfit.toFixed(2)}).`;
   }
 
+  private async setRiskProfile(profile: "conservative" | "aggressive"): Promise<string> {
+    const targetDrop = profile === "conservative" ? 10 : 3;
+    updateEnvFile(resolve(process.cwd(), ".env"), "REGIME_BEAR_MIN_DROP_PCT", String(targetDrop));
+
+    await this.enqueue(async () => {
+      this.strategy.setBearMinDropPct(targetDrop);
+      this.db.recordEvent(
+        "info",
+        "profile_switch",
+        `Switched risk profile to ${profile} (bearMinDropPct=${targetDrop})`,
+      );
+      await this.evaluateTick();
+    });
+
+    const open = await this.gateway.getOpenBotOrders(this.config.pair).catch(() => []);
+    const label = profile === "conservative" ? "CONSERVADOR" : "AGRESIVO";
+    const rungsDesc = profile === "conservative" ? "-10% y -15%" : "-3%, -6%, -10% y -15%";
+    const maxPct = profile === "conservative" ? "65%" : "100%";
+
+    return [
+      `Perfil cambiado a ${label} (guardado en .env).`,
+      `Tramos activos en BEAR: ${rungsDesc}`,
+      `Presupuesto: ${this.config.maxCapitalUsdc} USDC (max en juego en BEAR: ${maxPct})`,
+      `Ordenes abiertas del bot: ${open.length} (ventas TP_OPEN intactas).`,
+    ].join("\n");
+  }
+
   private formatStatusText(): string {
     const pnl = this.db.getTotalRealizedPnl(this.config.mode);
     const regime = this.regimeSnapshot?.regime ?? "N/A";
     const price = this.latestMarket?.last.toFixed(2) ?? "N/A";
     const rungs = this.db.getRungStates(this.config.mode);
     const active = rungs.filter((r) => r.status !== "IDLE").length;
-    return `bot_btc [${this.config.mode.toUpperCase()}]\nEstado: ${this.status}\nPar: ${this.config.pair} @ ${price}\nRegimen macro: ${regime}\nTramos activos: ${active}/${this.config.dipRungs.length}\nPnL realizado: ${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)} USDC`;
+    const minDrop = this.strategy.getBearMinDropPct();
+    const profileLabel = minDrop <= 3 ? "AGRESIVO" : "CONSERVADOR";
+    return `bot_btc [${this.config.mode.toUpperCase()}]\nEstado: ${this.status}\nPerfil: ${profileLabel} (min BEAR -${minDrop}%)\nPresupuesto: ${this.config.maxCapitalUsdc} USDC\nPar: ${this.config.pair} @ ${price}\nRegimen macro: ${regime}\nTramos activos: ${active}/${this.config.dipRungs.length}\nPnL realizado: ${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)} USDC`;
   }
 
   private async formatBalanceText(): Promise<string> {

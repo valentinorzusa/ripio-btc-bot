@@ -185,8 +185,12 @@ export async function cmdStatus(): Promise<void> {
     const rungs = db.getRungStates(config.mode);
     const pnl = db.getTotalRealizedPnl(config.mode);
 
+    const profileLabel = config.regimeBearMinDropPct <= 3 ? "AGRESIVO" : "CONSERVADOR";
+
     console.log(`=== bot_btc status (${config.mode.toUpperCase()}) ===`);
     console.log(`Estado       : ${status}`);
+    console.log(`Perfil       : ${profileLabel} (min BEAR -${config.regimeBearMinDropPct}%)`);
+    console.log(`Presupuesto  : ${config.maxCapitalUsdc} USDC`);
     console.log(`Par          : ${config.pair}`);
     console.log(`Rolling High : ${rolling ? rolling.rollingHigh.toFixed(2) : "N/A"}`);
     console.log(
